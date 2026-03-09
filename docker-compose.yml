@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: similarity
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/similarity?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      FRONTEND_DIR: /app/frontend
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build: ./worker
+    command: celery -A celery_app worker -l info -Q celery
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/similarity?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+
+  listener:
+    build: ./worker
+    command: ["python", "listener.py"]
+    environment:
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/similarity?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      - postgres
+      - redis
+      - worker

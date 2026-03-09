@@ -1,0 +1,5 @@
+[
+  {"id": "1", "text": "Machine learning is a subset of artificial intelligence that enables systems to learn from data.", "source": "Paper A - Introduction to ML"},
+  {"id": "2", "text": "Natural language processing allows computers to understand and generate human language.", "source": "Paper B - NLP Fundamentals"},
+  {"id": "3", "text": "Deep learning uses neural networks with multiple layers to model complex patterns.", "source": "Paper C - Deep Learning"}
+]

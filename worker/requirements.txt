@@ -1,0 +1,6 @@
+celery[redis]==5.3.6
+psycopg[binary]==3.1.18
+pgvector==0.2.4
+redis==5.0.1
+sentence-transformers>=2.2.0
+transformers>=4.36.0

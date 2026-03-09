@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Document Similarity</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Plagiarism / Duplicate Detection</h1>
+    <p class="sub">Tokenization → TF-IDF → Cosine/Jaccard → Report</p>
+
+    <form id="form">
+      <textarea name="text" placeholder="Paste text to check..." rows="6"></textarea>
+      <div class="actions">
+        <button type="submit">Check</button>
+        <button type="button" id="mock">Demo (fake)</button>
+      </div>
+    </form>
+
+    <section id="result" class="hidden">
+      <h2>Result</h2>
+      <div class="summary">
+        <span class="score" id="score">--</span>
+        <span class="label">Similarity</span>
+        <span id="aiBadge" class="badge hidden">AI-generated?</span>
+        <span id="aiConf" class="ai-conf hidden"></span>
+      </div>
+      <ul id="matches"></ul>
+    </section>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
