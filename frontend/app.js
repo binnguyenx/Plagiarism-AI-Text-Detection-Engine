@@ -24,6 +24,57 @@ function escapeHtml(s) {
   return div.innerHTML;
 }
 
+function waitViaSSE(docId, btn) {
+  const es = new EventSource(`/api/v1/documents/${docId}/events`);
+  es.addEventListener("status", (e) => {
+    const data = JSON.parse(e.data);
+    if (data.status === "completed") {
+      es.close();
+      render(data);
+      btn.disabled = false;
+      btn.textContent = "Check";
+    } else if (data.status === "failed") {
+      es.close();
+      alert("Processing failed. Please try again.");
+      btn.disabled = false;
+      btn.textContent = "Check";
+    }
+  });
+  es.addEventListener("error", () => {
+    es.close();
+    waitViaPolling(docId, btn);
+  });
+  es.addEventListener("timeout", () => {
+    es.close();
+    alert("Processing timed out.");
+    btn.disabled = false;
+    btn.textContent = "Check";
+  });
+}
+
+function waitViaPolling(docId, btn) {
+  const poll = async () => {
+    try {
+      const r = await fetch(`/api/v1/documents/${docId}`);
+      const data = await r.json();
+      if (data.status === "completed") {
+        render(data);
+        btn.disabled = false;
+        btn.textContent = "Check";
+        return;
+      }
+      if (data.status === "failed") {
+        alert("Processing failed. Please try again.");
+        btn.disabled = false;
+        btn.textContent = "Check";
+        return;
+      }
+    } catch (_) { /* retry */ }
+    setTimeout(poll, 500);
+  };
+  poll();
+}
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   const text = form.text.value.trim();
@@ -32,7 +83,6 @@ form.addEventListener("submit", async (e) => {
   btn.disabled = true;
   btn.textContent = "Processing...";
   try {
-    // Try async API (Go) first; fallback to sync (Python /api/check)
     const postRes = await fetch("/api/v1/documents", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -40,32 +90,23 @@ form.addEventListener("submit", async (e) => {
     });
     const postData = await postRes.json().catch(() => ({}));
     if (postRes.ok && postRes.status === 202 && postData.id) {
-      const poll = async () => {
-        const r = await fetch(`/api/v1/documents/${postData.id}`);
-        const data = await r.json();
-        if (data.status === "completed") {
-          render({ similarity: data.similarity, ai_generated_suspected: data.ai_generated_suspected, ai_confidence: data.ai_confidence, matches: data.matches || [] });
-          btn.disabled = false;
-          btn.textContent = "Check";
-          return;
-        }
-        setTimeout(poll, 500);
-      };
-      poll();
+      if (typeof EventSource !== "undefined") {
+        waitViaSSE(postData.id, btn);
+      } else {
+        waitViaPolling(postData.id, btn);
+      }
       return;
     }
     // Fallback: sync Python backend /api/check
-    {
-      const res = await fetch("/api/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
-      const data = await res.json();
-      render(data);
-      btn.disabled = false;
-      btn.textContent = "Check";
-    }
+    const res = await fetch("/api/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const data = await res.json();
+    render(data);
+    btn.disabled = false;
+    btn.textContent = "Check";
   } catch (err) {
     alert("Error: " + err.message);
     btn.disabled = false;

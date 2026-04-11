@@ -30,4 +30,15 @@ BEGIN
   END IF;
 END $$;
 
--- Create index after seeding: CREATE INDEX idx_corpus_embedding ON corpus USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
+CREATE TABLE IF NOT EXISTS failed_jobs (
+    id SERIAL PRIMARY KEY,
+    doc_id UUID NOT NULL REFERENCES documents(id),
+    error TEXT,
+    retries INT DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_failed_jobs_doc ON failed_jobs(doc_id);
+
+-- IVFFlat index — run after seeding >=1000 rows for optimal performance
+-- CREATE INDEX idx_corpus_embedding ON corpus USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);

@@ -50,6 +50,7 @@ func main() {
 	{
 		v1.POST("/documents", postDocument)
 		v1.GET("/documents/:id", getDocument)
+		v1.GET("/documents/:id/events", sseDocument)
 	}
 
 	// Legacy sync + mock for UI
