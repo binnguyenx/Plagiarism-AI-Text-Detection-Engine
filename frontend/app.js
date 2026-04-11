@@ -3,18 +3,64 @@ const result = document.getElementById("result");
 const scoreEl = document.getElementById("score");
 const aiBadge = document.getElementById("aiBadge");
 const matchesEl = document.getElementById("matches");
+const explanationEl = document.getElementById("explanation");
+const breakdownEl = document.getElementById("breakdown");
+const topFactorsEl = document.getElementById("topFactors");
+const disclaimerEl = document.getElementById("disclaimer");
+
+function pct(v) {
+  if (typeof v !== "number" || Number.isNaN(v)) return "--";
+  return (v * 100).toFixed(1) + "%";
+}
+
+function renderExplanation(explanation) {
+  if (!explanation) {
+    explanationEl.classList.add("hidden");
+    return;
+  }
+  const breakdown = explanation.score_breakdown || {};
+  explanationEl.classList.remove("hidden");
+  breakdownEl.innerHTML = [
+    `<span class="chip">Semantic: ${pct(breakdown.semantic)}</span>`,
+    `<span class="chip">Lexical: ${pct(breakdown.lexical)}</span>`,
+    `<span class="chip">AI signal: ${pct(breakdown.ai_risk)}</span>`,
+  ].join("");
+
+  topFactorsEl.innerHTML = (explanation.top_factors || [])
+    .map((f) => `<li>${escapeHtml(f)}</li>`)
+    .join("");
+  disclaimerEl.textContent = explanation.disclaimer || "";
+}
+
+function renderOverlaps(overlapSentences) {
+  const list = (overlapSentences || [])
+    .filter((o) => o && o.query_sentence && o.matched_sentence)
+    .map((o) => (
+      `<li>${escapeHtml(o.query_sentence)} ↔ ${escapeHtml(o.matched_sentence)} ` +
+      `<span class="score">(${pct(o.jaccard)})</span></li>`
+    ))
+    .join("");
+  if (!list) return "";
+  return `<ul class="overlap-list">${list}</ul>`;
+}
 
 function render(data) {
   result.classList.remove("hidden");
-  scoreEl.textContent = (data.similarity * 100).toFixed(1) + "%";
+  scoreEl.textContent = pct(data.similarity);
   aiBadge.classList.toggle("hidden", !data.ai_generated_suspected);
   const confEl = document.getElementById("aiConf");
   if (confEl) {
     confEl.classList.toggle("hidden", !data.ai_generated_suspected || !data.ai_confidence);
     confEl.textContent = data.ai_confidence ? `(${(data.ai_confidence * 100).toFixed(0)}% conf)` : "";
   }
+  renderExplanation(data.explanation);
   matchesEl.innerHTML = (data.matches || []).map(m =>
-    `<li><div>${escapeHtml(m.text)}</div><span class="source">${escapeHtml(m.source)}</span> · <span class="score">${(m.score * 100).toFixed(1)}%</span></li>`
+    `<li>
+      <div>${escapeHtml(m.text)}</div>
+      <span class="source">${escapeHtml(m.source)}</span> · <span class="score">${pct(m.score)}</span>
+      ${Array.isArray(m.reasons) ? `<span class="reason">[${m.reasons.map(escapeHtml).join(", ")}]</span>` : ""}
+      ${renderOverlaps(m.overlap_sentences)}
+    </li>`
   ).join("");
 }
 

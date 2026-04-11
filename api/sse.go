@@ -78,7 +78,13 @@ func fetchDocumentJSON(ctx context.Context, id string) ([]byte, string, error) {
 	}
 	if status == "completed" && similarity != nil {
 		resp["similarity"] = *similarity
-		resp["matches"] = parseMatches(matches)
+		reportMatches, explanation := parseReport(matches)
+		resp["matches"] = reportMatches
+		if explanation != nil {
+			resp["explanation"] = explanation
+		} else {
+			resp["explanation"] = buildFallbackExplanation(*similarity, aiConf, reportMatches)
+		}
 		if aiSuspected != nil {
 			resp["ai_generated_suspected"] = *aiSuspected
 		}

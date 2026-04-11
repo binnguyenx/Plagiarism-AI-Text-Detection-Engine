@@ -9,13 +9,77 @@ import (
 	"github.com/google/uuid"
 )
 
-func parseMatches(b []byte) interface{} {
+func parseReport(b []byte) ([]gin.H, gin.H) {
 	if len(b) == 0 {
-		return []gin.H{}
+		return []gin.H{}, nil
 	}
-	var m []gin.H
-	_ = json.Unmarshal(b, &m)
-	return m
+
+	var items []gin.H
+	if err := json.Unmarshal(b, &items); err == nil {
+		return items, nil
+	}
+
+	var payload struct {
+		Items       []gin.H `json:"items"`
+		Explanation gin.H   `json:"explanation"`
+	}
+	if err := json.Unmarshal(b, &payload); err == nil {
+		if payload.Items == nil {
+			payload.Items = []gin.H{}
+		}
+		return payload.Items, payload.Explanation
+	}
+
+	return []gin.H{}, nil
+}
+
+func buildFallbackExplanation(similarity float64, aiConf *float64, matches []gin.H) gin.H {
+	semantic := similarity
+	lexical := 0.0
+	for _, m := range matches {
+		if raw, ok := m["jaccard"]; ok {
+			switch v := raw.(type) {
+			case float64:
+				if v > lexical {
+					lexical = v
+				}
+			}
+		}
+	}
+
+	var aiRisk interface{} = nil
+	if aiConf != nil {
+		aiRisk = *aiConf
+	}
+
+	topFactors := []string{}
+	if semantic >= 0.8 {
+		topFactors = append(topFactors, "High semantic similarity with corpus candidates")
+	} else if semantic >= 0.6 {
+		topFactors = append(topFactors, "Moderate semantic similarity detected")
+	}
+	if lexical >= 0.5 {
+		topFactors = append(topFactors, "Strong sentence-level lexical overlap found")
+	} else if lexical >= 0.3 {
+		topFactors = append(topFactors, "Some lexical overlap detected")
+	}
+	if aiConf == nil {
+		topFactors = append(topFactors, "AI signal unavailable")
+	}
+	if len(topFactors) == 0 {
+		topFactors = append(topFactors, "Low evidence of overlap")
+	}
+
+	return gin.H{
+		"final_score": similarity,
+		"score_breakdown": gin.H{
+			"semantic": semantic,
+			"lexical":  lexical,
+			"ai_risk":  aiRisk,
+		},
+		"top_factors": topFactors,
+		"disclaimer":  "AI signal is supportive, not a plagiarism verdict.",
+	}
 }
 
 func postDocument(c *gin.Context) {
@@ -77,7 +141,13 @@ func getDocument(c *gin.Context) {
 	}
 	if status == "completed" && similarity != nil {
 		resp["similarity"] = *similarity
-		resp["matches"] = parseMatches(matches)
+		reportMatches, explanation := parseReport(matches)
+		resp["matches"] = reportMatches
+		if explanation != nil {
+			resp["explanation"] = explanation
+		} else {
+			resp["explanation"] = buildFallbackExplanation(*similarity, aiConf, reportMatches)
+		}
 		if aiSuspected != nil {
 			resp["ai_generated_suspected"] = *aiSuspected
 		} else {
