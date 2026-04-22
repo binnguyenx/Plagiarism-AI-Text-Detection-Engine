@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <main>
+    <h1>Admin Monitoring</h1>
+    <p class="sub">Queue, failed jobs, and retry operations.</p>
+
+    <section class="panel">
+      <div class="admin-auth">
+        <input id="token" type="password" placeholder="Admin token (X-Admin-Token)">
+        <input id="actor" type="text" placeholder="Actor name (optional)">
+        <button id="saveAuth">Save</button>
+      </div>
+      <div id="metrics" class="metrics-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="failed-header">
+        <h2>Failed Jobs</h2>
+        <div class="actions">
+          <button id="refresh">Refresh</button>
+          <button id="retrySelected">Retry selected</button>
+        </div>
+      </div>
+      <table id="failedTable">
+        <thead>
+          <tr>
+            <th></th>
+            <th>ID</th>
+            <th>Doc</th>
+            <th>Status</th>
+            <th>Retries</th>
+            <th>Error</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="failedBody"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

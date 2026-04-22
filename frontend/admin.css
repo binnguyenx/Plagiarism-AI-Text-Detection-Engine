@@ -1,0 +1,82 @@
+.panel {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+}
+
+.admin-auth {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.admin-auth input {
+  background: #0f0f12;
+  color: #e4e4e7;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.5rem;
+}
+
+.metric-card {
+  background: #0f0f12;
+  border: 1px solid #27272a;
+  border-radius: 6px;
+  padding: 0.6rem;
+}
+
+.metric-card .k {
+  color: #a1a1aa;
+  font-size: 0.75rem;
+}
+
+.metric-card .v {
+  color: #e4e4e7;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.failed-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+#failedTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+#failedTable th, #failedTable td {
+  border-bottom: 1px solid #27272a;
+  padding: 0.5rem 0.35rem;
+  vertical-align: top;
+}
+
+#failedTable th {
+  color: #a1a1aa;
+  text-align: left;
+}
+
+.retry-btn {
+  background: #3b82f6;
+  color: #fff;
+}
+
+.err-snippet {
+  max-width: 320px;
+  color: #d4d4d8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

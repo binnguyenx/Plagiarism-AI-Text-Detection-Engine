@@ -38,6 +38,9 @@ func main() {
 	if err := rdb.Ping(ctx).Err(); err != nil {
 		log.Fatalf("redis: %v", err)
 	}
+	if err := ensureAdminSchema(ctx); err != nil {
+		log.Fatalf("admin schema: %v", err)
+	}
 
 	r := gin.Default()
 	frontend := getEnv("FRONTEND_DIR", "../frontend")
@@ -45,12 +48,23 @@ func main() {
 	r.GET("/", func(c *gin.Context) {
 		c.File(frontend + "/index.html")
 	})
+	r.GET("/admin", func(c *gin.Context) {
+		c.File(frontend + "/admin.html")
+	})
 
 	v1 := r.Group("/api/v1")
 	{
 		v1.POST("/documents", postDocument)
 		v1.GET("/documents/:id", getDocument)
 		v1.GET("/documents/:id/events", sseDocument)
+	}
+
+	admin := v1.Group("/admin", adminAuth())
+	{
+		admin.GET("/metrics", adminMetrics)
+		admin.GET("/failed-jobs", adminListFailedJobs)
+		admin.POST("/failed-jobs/:id/retry", adminRetryFailedJob)
+		admin.POST("/failed-jobs/retry-bulk", adminRetryFailedJobsBulk)
 	}
 
 	// Legacy sync + mock for UI
